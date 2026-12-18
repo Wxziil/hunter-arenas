@@ -1,0 +1,7 @@
+{
+  "appId": "com.hunterarena.game",
+  "appName": "Hunter Arena",
+  "webDir": "www",
+  "server": { "androidScheme": "https" },
+  "android": { "allowMixedContent": false }
+}
