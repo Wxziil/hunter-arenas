@@ -21,7 +21,11 @@ jobs:
       - name: Prepare project
         run: |
           mkdir -p app/www
-          cp Hunter_Arena_v20_blackrock.html app/www/index.html
+          HTML=$(find . -name Hunter_Arena_v20_blackrock.html -not -path "./app/*" | head -n 1)
+          if [ -z "$HTML" ]; then HTML=$(find . -iname "*.html" -not -path "./app/*" -printf "%s %p\n" | sort -nr | head -n 1 | cut -d" " -f2-); fi
+          if [ -z "$HTML" ]; then echo "::error::HTML file is not in the repository"; git ls-files; exit 1; fi
+          echo "Using: $HTML"
+          cp "$HTML" app/www/index.html
           cd app
           npm init -y
           npm install @capacitor/core@9 @capacitor/android@9 @capacitor/cli@9
