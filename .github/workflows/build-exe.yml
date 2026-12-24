@@ -17,7 +17,11 @@ jobs:
         shell: bash
         run: |
           mkdir app
-          cp Hunter_Arena_v20_blackrock.html app/index.html
+          HTML=$(find . -name Hunter_Arena_v20_blackrock.html -not -path "./app/*" | head -n 1)
+          if [ -z "$HTML" ]; then HTML=$(find . -iname "*.html" -not -path "./app/*" -printf "%s %p\n" | sort -nr | head -n 1 | cut -d" " -f2-); fi
+          if [ -z "$HTML" ]; then echo "::error::HTML file is not in the repository"; git ls-files; exit 1; fi
+          echo "Using: $HTML"
+          cp "$HTML" app/index.html
           cat > app/package.json <<'EOF'
           {
             "name": "hunter-arena",
