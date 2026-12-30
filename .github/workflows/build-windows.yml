@@ -1,60 +1,27 @@
-name: Build Hunter Arena Windows Installer
+name: Build Windows Installer
 
 on:
-  workflow_dispatch:
   push:
-    branches:
-      - main
-
-permissions:
-  contents: read
+  workflow_dispatch:
 
 jobs:
-  build-windows:
+  exe:
     runs-on: windows-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Find and extract Hunter Arena ZIP
-        shell: pwsh
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Unzip project
+        run: Expand-Archive Hunter-Arena-Windows.zip -DestinationPath win
+      - name: Build installer
+        working-directory: win
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: |
-          $archives = @(Get-ChildItem -Path $env:GITHUB_WORKSPACE -Filter "*.zip" -File)
-          if ($archives.Count -eq 0) {
-            throw "Не найден ZIP-архив Hunter Arena в корне репозитория."
-          }
-          if ($archives.Count -gt 1) {
-            throw "В корне найдено несколько ZIP-архивов. Оставь один архив с проектом Hunter Arena."
-          }
-
-          $projectDir = Join-Path $env:GITHUB_WORKSPACE "app"
-          New-Item -ItemType Directory -Path $projectDir -Force | Out-Null
-          Expand-Archive -LiteralPath $archives[0].FullName -DestinationPath $projectDir -Force
-
-          if (-not (Test-Path (Join-Path $projectDir "package.json"))) {
-            throw "В ZIP не найден package.json в корне архива."
-          }
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+          npm install
+          npx electron-builder --win nsis --x64 --publish never
+      - uses: actions/upload-artifact@v4
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: app/package.json
-
-      - name: Install dependencies
-        working-directory: app
-        run: npm install
-
-      - name: Build Windows installer
-        working-directory: app
-        run: npm run build:win
-
-      - name: Upload installer
-        uses: actions/upload-artifact@v4
-        with:
-          name: Hunter-Arena-Windows-Installer
-          path: app/dist/*.exe
-          if-no-files-found: error
-          retention-days: 30
+          name: Hunter-Arena-Setup
+          path: win/dist/*.exe
