@@ -1,31 +1,33 @@
-name: Build Windows Installer
-
+name: Build exe
 on:
-  push:
   workflow_dispatch:
-
 jobs:
-  exe:
+  build:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
-      - name: Unzip project
+          node-version: 20
+      - name: Build
+        shell: bash
         run: |
-          Expand-Archive Hunter-Arena-Files.zip -DestinationPath src
-          New-Item -ItemType Directory -Force src/windows/build
-          Copy-Item src/index.html src/windows/
-          Copy-Item src/icon.png src/windows/build/
-      - name: Build installer
-        working-directory: src/windows
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-        run: |
-          npm install
-          npx electron-builder --win nsis --x64 --publish never
+          mkdir app && unzip -o HunterArena_build.zip -d app
+          cd app
+          cat > main.js <<'EOF'
+          const {app,BrowserWindow}=require('electron');
+          app.whenReady().then(()=>{const w=new BrowserWindow({width:1280,height:720,fullscreen:true,autoHideMenuBar:true,icon:'icon.png'});w.loadFile('index.html')});
+          app.on('window-all-closed',()=>app.quit());
+          EOF
+          cat > package.json <<'EOF'
+          {"name":"hunter-arena","version":"1.0.0","main":"main.js","description":"Hunter Arena","author":"developer",
+           "build":{"appId":"com.hunter.arena","productName":"HunterArena","files":["main.js","index.html","three.min.js","icon.png"],
+                    "directories":{"buildResources":"."},"win":{"target":"nsis","icon":"icon.png"},
+                    "nsis":{"oneClick":false,"allowToChangeInstallationDirectory":true,"createDesktopShortcut":true,"createStartMenuShortcut":true,"shortcutName":"Hunter Arena","artifactName":"HunterArena-Setup.exe","installerLanguages":["ru_RU"],"language":"1049"}}}
+          EOF
+          npm install --save-dev electron@33.2.1 electron-builder@25.1.8
+          npx electron-builder --win --publish never
       - uses: actions/upload-artifact@v4
         with:
-          name: Hunter-Arena-Setup
-          path: src/windows/dist/*.exe
+          name: HunterArena-exe
+          path: app/dist/*.exe
