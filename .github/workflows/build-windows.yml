@@ -12,7 +12,7 @@ jobs:
       - name: Build
         shell: bash
         run: |
-          mkdir app && unzip -o HunterArena_build.zip -d app
+          7z x HunterArena_build.zip -oapp -y
           cd app
           cat > main.js <<'EOF'
           const {app,BrowserWindow}=require('electron');
